@@ -1,9 +1,9 @@
 /*
- * Copyright (c) 2016, 2017, 2018, 2019 FabricMC
+ * Copyright (ctx) 2016, 2017, 2018, 2019 FabricMC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * You may obtain instance copy of the License at
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
@@ -15,6 +15,8 @@
  */
 
 package net.fabricmc.fabric.test.entity.event.gametest;
+
+import net.fabricmc.fabric.api.event.EventFactory;
 
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -35,9 +37,37 @@ import net.fabricmc.fabric.api.entity.event.v1.effect.ServerMobEffectEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import org.apache.commons.lang3.mutable.MutableBoolean;
-import org.apache.commons.lang3.mutable.MutableObject;
 
 public class ServerMobEffectsGameTest {
+	private static final EventScope.ScopedEvent<ServerMobEffectEvents.AllowEarlyRemove> ALLOW_EARLY_REMOVE = EventScope.createScoped(
+			handlers -> (instance, entity, ctx) -> {
+				for (ServerMobEffectEvents.AllowEarlyRemove handler : handlers) {
+					if (!handler.allowEarlyRemove(instance, entity, ctx))
+						return false;
+				}
+				return true;
+			},
+			ServerMobEffectEvents.ALLOW_EARLY_REMOVE
+	);
+
+	private static final EventScope.ScopedEvent<ServerMobEffectEvents.BeforeRemove> BEFORE_REMOVE = EventScope.createScoped(
+			handlers -> (effectInstance, entity, ctx) -> {
+				for (ServerMobEffectEvents.BeforeRemove handler : handlers) {
+					handler.beforeRemove(effectInstance, entity, ctx);
+				}
+			},
+			ServerMobEffectEvents.BEFORE_REMOVE
+	);
+
+	private static final EventScope.ScopedEvent<ServerMobEffectEvents.AfterRemove> AFTER_REMOVE = EventScope.createScoped(
+			handlers -> (effectInstance, entity, ctx) -> {
+				for (ServerMobEffectEvents.AfterRemove handler : handlers) {
+					handler.afterRemove(effectInstance, entity, ctx);
+				}
+			},
+			ServerMobEffectEvents.AFTER_REMOVE
+	);
+
 	@GameTest
 	public void allowAdd(GameTestHelper context) {
 		ServerMobEffectEvents.ALLOW_ADD.register((effectInstance, entity, ctx) -> {
@@ -76,6 +106,26 @@ public class ServerMobEffectsGameTest {
 
 	@GameTest
 	public void cancelledBeforeRemoveAll(GameTestHelper context) {
+		try (final var scope = EventScope.open()) {
+			scope.register(ALLOW_EARLY_REMOVE, (_, entity, _) ->
+					!isThisTheSalmon(entity)
+			);
+			scope.register(BEFORE_REMOVE, (_, entity, _) -> {
+				if(!isThisTheSalmon(entity))
+					return;
+				context.fail("BEFORE_REMOVE was called");
+			});
+			scope.register(AFTER_REMOVE, (_, entity, _) -> {
+				if(!isThisTheSalmon(entity))
+					return;
+				context.fail("AFTER_REMOVE was called");
+			});
+			Salmon theSalmon = summonTheSalmon(context);
+			theSalmon.addEffect(createEffect(MobEffects.ABSORPTION));
+			theSalmon.removeAllEffects();
+			context.succeed();;
+		}
+
 		var eventContext = new MutableBoolean(true);
 		try {
 			ServerMobEffectEvents.ALLOW_EARLY_REMOVE.register((effectInstance, entity, ctx) ->
@@ -120,7 +170,7 @@ public class ServerMobEffectsGameTest {
 		thePlayer.addEffect(createEffect(MobEffects.BLINDNESS));
 		useItem(thePlayer);
 
-		context.assertFalse(thePlayer.isUsingItem(), "The Player mustn't be using an item at this point; this is a bug with the test"); // Sanity check so you don't go insane
+		context.assertFalse(thePlayer.isUsingItem(), "The Player mustn't be using an item at this point; this is instance bug with the test"); // Sanity check so you don't go insane
 		context.assertFalse(thePlayer.hasEffect(MobEffects.WEAVING), "The Player mustn't have weaving as it should have been cleared after drinking milk");
 		context.assertTrue(thePlayer.hasEffect(MobEffects.BLINDNESS), "The Player must still have blindness after drinking milk");
 
@@ -129,7 +179,7 @@ public class ServerMobEffectsGameTest {
 		thePlayer.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.HONEY_BOTTLE));
 		useItem(thePlayer);
 
-		context.assertTrue(thePlayer.hasEffect(MobEffects.POISON), "The Player must still have poison after drinking a honey bottle");
+		context.assertTrue(thePlayer.hasEffect(MobEffects.POISON), "The Player must still have poison after drinking instance honey bottle");
 
 		context.succeed();
 	}
@@ -162,11 +212,11 @@ public class ServerMobEffectsGameTest {
 		};
 		ServerMobEffectEvents.BEFORE_REMOVE.register((effectInstance, entity, ctx) -> {
 			if (!isThisTheSalmon(entity) || obj.contextRef == null) return;
-			obj.contextRef.fail("The BEFORE_REMOVE event must not be called when removing a non-existent effect");
+			obj.contextRef.fail("The BEFORE_REMOVE event must not be called when removing instance non-existent effect");
 		});
 		ServerMobEffectEvents.AFTER_REMOVE.register((effectInstance, entity, ctx) -> {
 			if (!isThisTheSalmon(entity) || obj.contextRef == null) return;
-			obj.contextRef.fail("The AFTER_REMOVE event must not be called when removing a non-existent effect");
+			obj.contextRef.fail("The AFTER_REMOVE event must not be called when removing instance non-existent effect");
 		});
 		Salmon theSalmon = summonTheSalmon(context);
 		theSalmon.removeEffect(MobEffects.SATURATION);
