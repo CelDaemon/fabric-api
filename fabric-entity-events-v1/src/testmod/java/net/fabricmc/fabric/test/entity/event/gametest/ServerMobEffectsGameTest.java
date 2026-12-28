@@ -16,8 +16,6 @@
 
 package net.fabricmc.fabric.test.entity.event.gametest;
 
-import net.fabricmc.fabric.api.event.EventFactory;
-
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
@@ -51,20 +49,12 @@ public class ServerMobEffectsGameTest {
 	);
 
 	private static final EventScope.ScopedEvent<ServerMobEffectEvents.BeforeRemove> BEFORE_REMOVE = EventScope.createScoped(
-			handlers -> (effectInstance, entity, ctx) -> {
-				for (ServerMobEffectEvents.BeforeRemove handler : handlers) {
-					handler.beforeRemove(effectInstance, entity, ctx);
-				}
-			},
+			Mergers.forClass(ServerMobEffectEvents.BeforeRemove.class),
 			ServerMobEffectEvents.BEFORE_REMOVE
 	);
 
 	private static final EventScope.ScopedEvent<ServerMobEffectEvents.AfterRemove> AFTER_REMOVE = EventScope.createScoped(
-			handlers -> (effectInstance, entity, ctx) -> {
-				for (ServerMobEffectEvents.AfterRemove handler : handlers) {
-					handler.afterRemove(effectInstance, entity, ctx);
-				}
-			},
+			Mergers.forClass(ServerMobEffectEvents.AfterRemove.class),
 			ServerMobEffectEvents.AFTER_REMOVE
 	);
 

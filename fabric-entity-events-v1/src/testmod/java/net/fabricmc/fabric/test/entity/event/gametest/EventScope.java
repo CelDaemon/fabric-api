@@ -2,18 +2,11 @@ package net.fabricmc.fabric.test.entity.event.gametest;
 
 import net.fabricmc.fabric.api.event.Event;
 
-import java.lang.invoke.LambdaMetafactory;
-import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.MethodType;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 public class EventScope {
 	private static final Map<Event<?>, List<?>> CACHE = new HashMap<>();
